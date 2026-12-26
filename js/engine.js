@@ -25,6 +25,8 @@
 
   GL.carById = {};
   GL.CARS.forEach(c => { GL.carById[c.id] = c; });
+  GL.EVENT_CARS = GL.EVENT_CARS || []; GL.EVENTS = GL.EVENTS || [];
+  GL.EVENT_CARS.forEach(c => { GL.carById[c.id] = c; });
 
   /* ---------- Utilidades ---------- */
   GL.rng = Math.random;
@@ -80,7 +82,8 @@
       surprises: [],              // hitos sorpresa ya celebrados
       surprisesInit: false,
       chest: { last: null, day: null, ready: false },
-      seen: {}                    // novedades ya mostradas
+      seen: {},                   // novedades ya mostradas
+      events: {}                  // eventos de temporada: { id: { opened: [días] } }
     };
   };
 
@@ -90,7 +93,7 @@
   GL.isComplete = (s, carId) => GL.count(s, carId) >= 10;
   GL.isDiscovered = (s, carId) => GL.count(s, carId) > 0;
   GL.isUnlocked = (s, car) => car.rarity !== 'MYTHIC' || s.level >= (car.unlock || 1);
-  GL.availableCars = s => GL.CARS.filter(c => GL.isUnlocked(s, c));
+  GL.availableCars = s => GL.CARS.filter(c => !c.event && GL.isUnlocked(s, c));   // los coches de evento no salen en sobres
   GL.missing = (s, carId) => { const o = GL.owned(s, carId); const m = []; for (let n = 1; n <= 10; n++) if (!o.includes(n)) m.push(n); return m; };
 
   GL.log = function (s, icon, text) {
@@ -300,7 +303,7 @@
 
   GL.craft = function (s, carId, n) {
     const car = GL.carById[carId];
-    if (!car || !GL.isUnlocked(s, car) || GL.hasPiece(s, carId, n)) return null;
+    if (!car || !GL.isUnlocked(s, car) || GL.hasPiece(s, carId, n) || !GL.eventCraftable(car)) return null;
     const cost = GL.craftCost(car);
     if (s.credits < cost) return null;
     s.credits -= cost;
@@ -312,6 +315,57 @@
     GL.addXp(s, R[car.rarity].xp, events);
     if (GL.isComplete(s, carId)) GL.completeCar(s, car, events);
     return { card: { carId, n, rarity: car.rarity, foil: n === 10, countAfter: GL.count(s, carId), newCar: !wasDiscovered }, events };
+  };
+
+  /* ---------- Eventos de temporada (Navidad…) ---------- */
+  GL.eventById = id => GL.EVENTS.find(x => x.id === id);
+  // un coche de evento solo se fabrica cuando el evento ha terminado del todo
+  GL.eventCraftable = car => !car.event || !GL.eventById(car.event) || GL.dayKey() > GL.eventById(car.event).lateUntil;
+  // el coche de evento entra en el álbum en cuanto tiene su primer cromo
+  GL.revealEventCars = function (s) {
+    GL.EVENT_CARS.forEach(c => { if (GL.isDiscovered(s, c.id) && !GL.CARS.includes(c)) GL.CARS.push(c); });
+  };
+  GL.activeEvent = function () {
+    const d = GL.dayKey();
+    return GL.EVENTS.find(x => d >= x.start && d <= x.lateUntil) || null;
+  };
+  GL.snowTime = function () {
+    const d = GL.dayKey();
+    return GL.EVENTS.some(x => d >= (x.snowFrom || x.start) && d <= x.end);
+  };
+  GL.eventDay = function (ev, i) {
+    const t = new Date(ev.start + 'T12:00:00'); t.setDate(t.getDate() + i);
+    return GL.dayKey(t.getTime());
+  };
+  GL.calendar = function (s, ev) {
+    if (!s.events) s.events = {};
+    const st = s.events[ev.id] || { opened: [] }, today = GL.dayKey(), tampered = GL.clockTampered(s);
+    return ev.days.map((g, i) => {
+      const day = GL.eventDay(ev, i);
+      return { i, day, gift: g, opened: st.opened.includes(i), available: !tampered && !st.opened.includes(i) && day <= today && today <= ev.lateUntil, today: day === today };
+    });
+  };
+  GL.givePiece = function (s, carId, n, events) {
+    const car = GL.carById[carId];
+    const wasDiscovered = GL.isDiscovered(s, carId);
+    if (GL.hasPiece(s, carId, n)) { s.credits += R[car.rarity].scrap; return { carId, n, rarity: car.rarity, foil: n === 10, dup: true, scrap: R[car.rarity].scrap }; }
+    (s.pieces[carId] = s.pieces[carId] || []).push(n);
+    s.pieces[carId].sort((a, b) => a - b);
+    s.stats.newPieces++;
+    GL.revealEventCars(s);
+    GL.addXp(s, R[car.rarity].xp, events);
+    if (GL.isComplete(s, carId)) GL.completeCar(s, car, events);
+    return { carId, n, rarity: car.rarity, foil: n === 10, countAfter: GL.count(s, carId), newCar: !wasDiscovered };
+  };
+  GL.openCalendarDay = function (s, ev, i) {
+    const day = GL.calendar(s, ev)[i];
+    if (!day || !day.available) return null;
+    (s.events[ev.id] = s.events[ev.id] || { opened: [] }).opened.push(i);
+    const events = [], out = { reyes: !!day.gift.reyes, events };
+    if (day.gift.piece) out.card = GL.givePiece(s, ev.carId, day.gift.piece, events);
+    if (day.gift.reward) { GL.grant(s, day.gift.reward); out.reward = day.gift.reward; }
+    GL.log(s, day.gift.reyes ? '👑' : '🎄', (day.gift.reyes ? 'Regalo de Reyes' : 'Regalo de Navidad') + ' del ' + day.day.slice(8) + '/' + day.day.slice(5, 7));
+    return out;
   };
 
   /* Cromo sorpresa: un cromo nuevo al azar de la rareza elegida, más barato que fabricarlo */
@@ -658,6 +712,7 @@
     s.brands = idList(raw.brands, x => GL.BRANDS.includes(x));
     s.favorite = (typeof raw.favorite === 'string' && GL.carById[raw.favorite]) ? raw.favorite : null;
     s.tutorialDone = !!raw.tutorialDone;
+    if (raw.events && typeof raw.events === 'object') GL.EVENTS.forEach(ev => { const o = raw.events[ev.id]; if (o && Array.isArray(o.opened)) s.events[ev.id] = { opened: [...new Set(o.opened.map(Number).filter(n => Number.isInteger(n) && n >= 0 && n < ev.days.length))] }; });
     s.surprises = idList(raw.surprises, x => GL.MILESTONES.some(m => m.id === x)); s.surprisesInit = !!raw.surprisesInit;
     if (raw.chest && typeof raw.chest === 'object') s.chest = { last: typeof raw.chest.last === 'string' ? raw.chest.last.slice(0, 10) : null, day: null, ready: false };
     if (raw.seen && typeof raw.seen === 'object') for (const k in raw.seen) if (k.length < 20) s.seen[k] = true;

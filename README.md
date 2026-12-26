@@ -2,7 +2,7 @@
 
 Álbum de cromos digital de coches para el móvil. Es una web instalable (PWA): funciona sin conexión y no necesita tienda de aplicaciones ni servidor propio.
 
-**Versión web:** https://rkarillo-tech.github.io/juego-coches/ (instalable y sin conexión) · Versión 2.7.0
+**Versión web:** https://rkarillo-tech.github.io/juego-coches/ (instalable y sin conexión) · Versión 2.8.0
 
 ## Qué incluye
 
@@ -17,6 +17,7 @@
 - **Álbum en hojas:** una hoja de papel por marca, con huecos numerados donde se «pegan» los cromos; se pasa de hoja deslizando, tiene índice y los cromos nuevos se ven pegarse al abrir su hoja.
 - **Cromos nuevos con sorpresa:** llegan boca abajo al álbum y hay que tocarlos para darles la vuelta; el botón «cromos nuevos» muestra solo los coches que los tienen.
 - **Cartas de Leyenda y Salón de la Fama:** cada coche completado se convierte en una carta metálica con su foto, sus datos y número de serie. El marco es de bronce, plata u oro según la medalla, brilla al inclinar el móvil y se puede **descargar para imprimir** a tamaño de cromo. Todas se exponen en el Salón de la Fama.
+- **Eventos de temporada:** calendarios de regalos (por ejemplo, de Navidad a Reyes) con coches de edición especial que solo se consiguen en el evento y no aparecen hasta descubrir su primer cromo. Se configuran en `GL.EVENTS` y `GL.EVENT_CARS` de `js/data.js`.
 - **Mercado del Taller y sorpresas:** cada día una marca está de moda y sus repetidos valen el doble; cofres misteriosos de vez en cuando y regalos sorpresa al alcanzar hitos (cromos, tareas, coches, rachas).
 - **Panel de padres:** tareas y premios editables, límite diario de aprobaciones, resumen, copias de seguridad y herramientas.
 
