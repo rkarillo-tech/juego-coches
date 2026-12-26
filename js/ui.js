@@ -35,6 +35,8 @@
     if (!S.seen || typeof S.seen !== 'object') S.seen = {};
     if (!S.chest) S.chest = { last: null, day: null, ready: false };
     if (!Array.isArray(S.surprises)) S.surprises = [];
+    if (!S.events || typeof S.events !== 'object') S.events = {};
+    GL.revealEventCars(S);
     GL.initSurprises(S);        // cromos nuevos aún no vistos en el álbum ("carId:n")
     try { P = JSON.parse(lsGet(PKEY) || 'null'); } catch (e) { P = null; }
     if (!P) P = { pinHash: null, salt: null, familyKey: null, tasks: GL.DEFAULT_TASKS.map(t => Object.assign({}, t)), maxPerDay: 5, fails: 0, lockUntil: 0 };
@@ -281,6 +283,8 @@
 
   /* ================= Qué hago ahora ================= */
   function nextStep() {
+    const ev = GL.activeEvent();
+    if (ev && GL.calendar(S, ev).some(d => d.available)) return { ico: '🎁', t: '¡Tienes un regalo de Navidad esperando!', btn: 'Abrir', act: 'calendar' };
     if (GL.dailyAvailable(S)) return { ico: '🎁', t: 'Recoge tu sobre gratis de hoy.', btn: 'Recoger', act: 'claimDaily' };
     const packs = S.packs.standard + S.packs.epic + S.packs.legendary;
     if (packs) return { ico: '📦', t: 'Tienes ' + packs + (packs > 1 ? ' sobres' : ' sobre') + ' sin abrir. ¡Ábrelos!', btn: 'Abrir', act: 'nsOpen' };
@@ -391,6 +395,7 @@
   const carThumb = id => 'img/cars/' + id + '-s.webp';
   const region = (id, n) => { const col = (n - 1) % 5, row = Math.floor((n - 1) / 5); return 'background-image:url(' + carImg(id) + ');background-position:' + (col * 25) + '% ' + (row * 100) + '%'; };
   const rarTag = r => '<span class="tag rar rar-' + r + '">' + R[r].label + '</span>';
+  const edTag = car => car.edition ? ' <span class="tag xmas-tag">❄️ ' + esc(car.edition) + '</span>' : '';
 
   /* Sin destripes: lo no descubierto se muestra como misterio */
   const known = car => GL.isDiscovered(S, car.id);
@@ -468,8 +473,58 @@
     if (!book) scr.insertAdjacentHTML('beforeend', footerHtml());
     if (book) setupBook(book);
     if (tab === 'home') startCountdown();
+    snow(tab === 'home' && GL.snowTime());
     hud();
     setTimeout(checkSurprise, 700);
+  }
+  /* ---------- Navidad: nieve, calendario y regalos ---------- */
+  function snow(on) {
+    let el = $('#snow');
+    if (!on) { if (el) el.remove(); return; }
+    if (el) return;
+    el = document.createElement('div'); el.id = 'snow'; el.className = 'snow';
+    let h = ''; for (let k = 0; k < 28; k++) h += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;animation-duration:' + (7 + Math.random() * 8).toFixed(1) + 's;animation-delay:-' + (Math.random() * 12).toFixed(1) + 's;font-size:' + (8 + Math.random() * 10).toFixed(0) + 'px;opacity:' + (0.35 + Math.random() * 0.5).toFixed(2) + '">❄</i>';
+    el.innerHTML = h; document.body.appendChild(el);
+  }
+  const dayLabel = d => { const m = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']; return (+d.slice(8)) + ' ' + m[+d.slice(5, 7) - 1]; };
+  function calendarSheet() {
+    const ev = GL.activeEvent(); if (!ev) { toast('El calendario ya ha terminado.'); return; }
+    const cal = GL.calendar(S, ev);
+    const late = 'Si un día no entras, puedes abrir su regalo más tarde (hasta el ' + dayLabel(ev.lateUntil) + ').';
+    let b = '<div class="card small">' + sayBtn('Calendario de Reyes. Cada día, hasta el Día de Reyes, te espera un regalo. ' + late) + ' Cada día, hasta el <b>Día de Reyes</b>, te espera un regalo. ¿Qué habrá dentro? 👀<br><span class="muted">' + late + '</span></div><div class="cal-grid">';
+    cal.forEach(d => {
+      const icon = d.opened ? (d.gift.piece ? '🃏' : d.gift.reward && d.gift.reward.pack ? '📦' : '🔧') : d.available ? (d.gift.reyes ? '👑' : '🎁') : '🔒';
+      b += '<button class="cal-day' + (d.opened ? ' opened' : d.available ? ' ready' : ' locked') + (d.gift.reyes ? ' reyes' : '') + (d.today ? ' today' : '') + '" ' + (d.available ? 'data-act="giftOpen" data-i="' + d.i + '"' : d.opened ? '' : 'data-act="giftLocked" data-day="' + d.day + '"') + '>' +
+        '<span class="cd-date">' + (d.gift.reyes ? 'Reyes' : dayLabel(d.day)) + '</span><span class="cd-ico">' + icon + '</span><span class="cd-st">' + (d.opened ? 'Abierto' : d.available ? '¡Ábrelo!' : 'Pronto') + '</span></button>';
+    });
+    openSheet('🎄 ' + esc(ev.name), b + '</div>');
+  }
+  function giftFlow(i) {
+    const ev = GL.activeEvent(); if (!ev) return;
+    const g = ev.days[i]; closeSheet();
+    openOverlay('<div class="celebrate xmas-stage"><div class="big">' + (g.reyes ? '¡HAN LLEGADO LOS REYES!' : 'REGALO DE NAVIDAD') + '</div><div class="gift-big" id="giftBig" data-act="giftRip" data-i="' + i + '">' + (g.reyes ? '👑' : '🎁') + '</div><div class="tap-hint">Toca el regalo para abrirlo</div></div>');
+    sfx('tap'); autoSpeak(g.reyes ? '¡Han llegado los Reyes Magos! Toca el regalo para abrirlo.' : 'Toca el regalo para abrirlo.');
+  }
+  function giftRip(i) {
+    const el = $('#giftBig'); if (!el || el.dataset.busy) return; el.dataset.busy = '1';
+    el.classList.add('shake'); buzz(40); sfx('rip');
+    setTimeout(() => {
+      const ev = GL.activeEvent(); const res = ev && GL.openCalendarDay(S, ev, i);
+      if (!res) { closeOverlay(); render(); return; }
+      if (res.card && !res.card.dup) S.fresh.push(res.card.carId + ':' + res.card.n);
+      save();
+      const car = res.card && GL.carById[res.card.carId];
+      let inner = '';
+      if (res.card) {
+        inner += '<div class="big-card mt16">' + tcard(res.card, res.card.newCar ? '<div class="stamp car">¡COCHE NUEVO!</div>' : '<div class="stamp new">NUEVO</div>') + '</div>' +
+          '<div class="card mt12">' + (res.card.newCar ? '❄️ <b>¡Un coche secreto de Edición Navidad!</b><br>Solo se consigue en este calendario: cada día, un cromo más.' : '❄️ Un cromo más de tu coche de Navidad (' + res.card.countAfter + '/10).') + '</div>';
+      }
+      if (res.reward) inner += '<div class="card mt12" style="font-size:18px">' + (res.reyes ? '👑 Los Reyes Magos te han dejado: ' : 'Dentro había: ') + '<b>' + GL.rewardText(res.reward) + '</b></div>';
+      openOverlay('<div class="celebrate xmas-stage"><div class="big">' + (res.reyes ? '¡FELIZ DÍA DE REYES!' : '¡FELIZ NAVIDAD!') + '</div>' + inner + '<div class="open-actions"><button class="btn gold" data-act="giftDone">¡Genial!</button></div></div>');
+      ui.pendingEvents = res.events;
+      sfx(res.reyes ? 'complete' : 'legend'); confetti(['#ef4444', '#22c55e', '#fbbf24', '#fff'], res.reyes ? 260 : 180); buzz([80, 50, 160]);
+      if (car && res.card.newCar) autoSpeak('¡Un coche secreto de Edición Navidad!');
+    }, 650);
   }
   function checkSurprise() {
     if (!S || ui.tour || !$('#overlay').classList.contains('hidden') || !$('#sheet').classList.contains('hidden')) return;
@@ -535,6 +590,14 @@
     const packs = S.packs.standard + S.packs.epic + S.packs.legendary;
     let h = helpBtn('home') + nextStepCard();
     if (S.favorite && GL.isComplete(S, S.favorite)) { const fc = GL.carById[S.favorite]; h += '<div class="fav-banner" data-act="openCar" data-car="' + fc.id + '"><img src="' + carImg(fc.id) + '" alt=""><div class="fb-txt">⭐ Mi favorito: ' + esc(fc.brand + ' ' + fc.model) + ' ' + (GL.MEDALS[S.medals[fc.id] || 1].icon) + '</div></div>'; }
+    const ev = GL.activeEvent();
+    if (ev) {
+      const cal = GL.calendar(S, ev), avail = cal.filter(d => d.available).length, opened = cal.filter(d => d.opened).length;
+      const daysLeft = Math.round((new Date(ev.end + 'T12:00:00') - new Date(GL.dayKey() + 'T12:00:00')) / 864e5);
+      h += '<div class="xmas-card' + (avail ? ' ready' : '') + '" data-act="calendar"><div class="xc-ico">' + (avail ? '🎁' : '🎄') + '</div><div class="grow"><b>' + esc(ev.name) + '</b><div class="small">' +
+        (avail ? (avail === 1 ? '¡Tienes un regalo por abrir!' : '¡Tienes ' + avail + ' regalos por abrir!') : daysLeft > 0 ? 'Mañana hay otro regalo · ' + (daysLeft === 1 ? 'Queda 1 día' : 'Quedan ' + daysLeft + ' días') + ' para Reyes 👑' : '¡Feliz Día de Reyes! 👑') +
+        '</div><div class="xc-bar"><span style="width:' + (opened / cal.length * 100) + '%"></span></div></div><span>›</span></div>';
+    }
     if (GL.chestReady(S)) h += '<div class="chest-card" data-act="chest"><div class="chest-ico">🎁</div><div class="grow"><b>¡Ha aparecido un cofre misterioso!</b><div class="small">Tócalo para abrirlo.</div></div></div>';
     h += '<div class="hero ' + (avail ? 'ready' : '') + '"><div class="big-pack">' + (avail ? '🎁' : '📦') + '</div>';
     if (tampered) h += '<h3>⏰ Reloj cambiado</h3><p class="small muted" style="max-width:70%">La hora del móvil ha ido hacia atrás. El sobre diario volverá cuando la hora sea correcta.</p>';
@@ -639,7 +702,7 @@
       }
       body = '<div class="ac-grid">' + cells + '</div>';
     }
-    return '<div class="acar ' + (done ? 'done' : cnt ? 'has' : '') + (hasFresh ? ' fresh' : '') + '" data-act="openCar" data-car="' + car.id + '">' + (opts && opts.brand ? '<div class="ac-brand">' + esc(brandName(car.brand)) + '</div>' : '') + '<div class="ac-head"><span class="ac-name">' + esc(carName(car)) + '</span>' + rarTag(car.rarity) + '</div>' + body +
+    return '<div class="acar ' + (done ? 'done' : cnt ? 'has' : '') + (hasFresh ? ' fresh' : '') + '" data-act="openCar" data-car="' + car.id + '">' + (opts && opts.brand ? '<div class="ac-brand">' + esc(brandName(car.brand)) + '</div>' : '') + '<div class="ac-head"><span class="ac-name">' + esc(carName(car)) + '</span><span>' + rarTag(car.rarity) + edTag(car) + '</span></div>' + body +
       '<div class="ac-foot">' + (!unlocked ? 'Coche mítico' : done ? '✅ Completo · ' + GL.fmt.hp(car) + ' · ' + GL.fmt.top(car) : cnt ? cnt + ' de 10 cromos' : 'Aún sin cromos') + '</div></div>';
   }
   function newCardsView() {
@@ -744,7 +807,7 @@
     if (S.newCars.includes(id)) { S.newCars = S.newCars.filter(x => x !== id); save(); }
     if (done) { S.stats.viewedCars++; save(); }
     let b = '<div class="car-hero ' + (done ? 'done' : '') + '">' + (done ? '<img src="' + carImg(id) + '" alt="' + esc(car.model) + '">' : unlocked ? puzzleCells(id, true) : '<div style="height:100%;display:grid;place-items:center;font-size:44px">🔒</div>') + '</div>';
-    b += '<div class="row between mt12 wrap gap6"><div>' + rarTag(car.rarity) + ' <span class="tag" style="background:#ffffff12">' + flagOf(car.brand) + ' ' + esc(brandName(car.brand)) + '</span></div><span class="small muted">' + cnt + '/10 cromos</span></div>';
+    b += '<div class="row between mt12 wrap gap6"><div>' + rarTag(car.rarity) + edTag(car) + ' <span class="tag" style="background:#ffffff12">' + flagOf(car.brand) + ' ' + esc(brandName(car.brand)) + '</span></div><span class="small muted">' + cnt + '/10 cromos</span></div>';
     b += '<div class="row between"><div class="car-title">' + esc(known(car) ? car.model : 'Coche por descubrir') + '</div><button class="help-btn" data-act="help" data-k="car">❓</button></div>';
     if (!unlocked) {
       b += '<div class="card mt12 center">🔒 Este coche mítico se desbloquea al llegar al <b>nivel ' + car.unlock + '</b> de garaje.<div class="small muted mt8">Tú estás en el nivel ' + S.level + '. Sube de nivel consiguiendo cromos, completando misiones y tareas.</div></div>';
@@ -771,7 +834,7 @@
     b += '<h2 class="sec">Cromos</h2><div class="piece-list">' + GL.PIECES.map(pc => {
       const on = GL.hasPiece(S, id, pc.n);
       return '<div class="piece-row ' + (on ? '' : 'off') + (pc.foil ? ' foil' : '') + '"><div class="pi">' + pc.icon + '</div><div class="grow"><div class="pl">#' + pc.n + ' · ' + pc.label + (pc.foil ? ' · brillante' : '') + '</div><div class="pv">' + (on ? esc(GL.pieceValue(car, pc.n)) : '? ? ?') + '</div></div>' +
-        (on ? '' : '<button class="btn small" data-act="craft" data-car="' + id + '" data-n="' + pc.n + '" ' + (S.credits < GL.craftCost(car) ? 'disabled' : '') + '>🛠️ ' + GL.craftCost(car) + '</button>') + '</div>';
+        (on ? '' : !GL.eventCraftable(car) ? '<span class="tiny muted">🎄 En el calendario</span>' : '<button class="btn small" data-act="craft" data-car="' + id + '" data-n="' + pc.n + '" ' + (S.credits < GL.craftCost(car) ? 'disabled' : '') + '>🛠️ ' + GL.craftCost(car) + '</button>') + '</div>';
     }).join('') + '</div>';
     if (done && GL.POSTERS.includes(id)) {
       b += '<h2 class="sec">🖼️ Póster ilustrado</h2><div class="poster" data-act="zoomPoster" data-car="' + id + '"><img loading="lazy" src="img/posters/' + id + '.webp" alt="Póster"></div><div class="credit">Ilustración artística creada con IA: es decorativa y puede tener detalles inventados (no es un plano técnico real).</div>';
@@ -1411,6 +1474,11 @@
     tourSkip: () => endTour(false),
     vitrina: () => vitrina(),
     surpriseClose: () => { closeOverlay(); render(); },
+    calendar: () => { sfx('tap'); calendarSheet(); },
+    giftOpen: d => giftFlow(+d.i),
+    giftRip: d => giftRip(+d.i),
+    giftLocked: d => toast('🔒 Este regalo se abre el ' + dayLabel(d.day) + '. ¡Paciencia!'),
+    giftDone: () => { closeOverlay(); const ev = ui.pendingEvents || []; ui.pendingEvents = null; playEvents(ev, () => { render(); const e2 = GL.activeEvent(); if (e2 && GL.calendar(S, e2).some(x => x.available)) calendarSheet(); }); },
     chest: () => openChestFlow(),
     chestOpen: () => chestOpen(),
     chestDone: () => { closeOverlay(); const ev = ui.pendingEvents || []; ui.pendingEvents = null; playEvents(ev, () => render()); },
@@ -1465,6 +1533,15 @@
     // Novedades de esta versión: se enseñan una sola vez en el móvil del jugador.
     // (Un móvil marcado como «de padres» también las ve si tiene una partida de verdad.)
     const isPlayer = !P.isParentDevice || totalPieces() >= 20;
+    const ev = GL.activeEvent();
+    if (ev && !firstRun && isPlayer && !S.seen[ev.id]) {
+      S.seen[ev.id] = true; save();
+      openOverlay('<div class="celebrate xmas-stage"><div style="font-size:70px">🎄</div><div class="big">¡FELIZ NAVIDAD!</div>' +
+        '<div class="card mt16" style="font-size:17px;line-height:1.6">Algo ha llegado al garaje por Navidad… Hasta el <b>Día de Reyes</b>, cada día te espera un regalo. ¿Qué habrá dentro? 👀</div>' +
+        '<div class="open-actions"><button class="btn gold" data-act="xmasStart">🎁 ¡Abrir el primero!</button></div></div>');
+      autoSpeak('¡Feliz Navidad! Algo ha llegado al garaje por Navidad. Hasta el Día de Reyes, cada día te espera un regalo. ¿Qué habrá dentro?');
+      return;
+    }
     if (!firstRun && !migrated && isPlayer && !S.seen.v27) {
       S.seen.v27 = true; S.seen.v26 = true; S.packs.epic++; save();
       openOverlay('<div class="celebrate"><div style="font-size:64px">🔧</div><div class="big">¡EL GARAJE SE HA RENOVADO!</div>' +
@@ -1486,6 +1563,7 @@
     }
   }
   A.welcomeGo = () => { closeOverlay(); startTour(); };
+  A.xmasStart = () => { closeOverlay(); calendarSheet(); };
 
   load();
   go('home');

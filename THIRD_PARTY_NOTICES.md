@@ -71,7 +71,8 @@ Cada foto se ha recortado y reducido de tamaño (modificación permitida por su 
 | Pagani Huayra Roadster BC | MrWalkr | CC BY-SA 4.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:2021_Pagani_Huayra_BC_Roadster.jpg) |
 | Aston Martin Valkyrie | Vauxford | CC BY-SA 4.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:2019_Aston_Martin_Valkyrie_AMR_Pro_6.5_Front.jpg) |
 | Bugatti Bolide | Calreyn88 | CC BY-SA 4.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:2024_Bugatti_Bolide_2.jpg) |
-| Koenigsegg Jesko | Alexander-93 | CC BY-SA 4.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Koenigsegg_Jesko_Auto_Zuerich_2023_1X7A0924.jpg) || Coche | Autor | Licencia | Original |
+| Koenigsegg Jesko | Alexander-93 | CC BY-SA 4.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Koenigsegg_Jesko_Auto_Zuerich_2023_1X7A0924.jpg) |
+| Coche | Autor | Licencia | Original |
 | --- | --- | --- | --- |
 | Volkswagen Golf GTI (Mk8) | Dinkun Chen | CC BY-SA 4.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:VOLKSWAGEN_GOLF_GTI_(Mk8_CD1)_China.jpg) |
 | Toyota GR86 | Elise240SX | CC BY-SA 4.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:2022_Toyota_GR86_Premium_in_Halo,_Front_Right,_04-10-2022.jpg) |
@@ -134,3 +135,4 @@ Cada foto se ha recortado y reducido de tamaño (modificación permitida por su 
 | Aston Martin Valkyrie | Vauxford | CC BY-SA 4.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:2019_Aston_Martin_Valkyrie_AMR_Pro_6.5_Front.jpg) |
 | Bugatti Bolide | Calreyn88 | CC BY-SA 4.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:2024_Bugatti_Bolide_2.jpg) |
 | Koenigsegg Jesko | Alexander-93 | CC BY-SA 4.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Koenigsegg_Jesko_Auto_Zuerich_2023_1X7A0924.jpg) |
+| Coche de la Edición Navidad 2026 | Alexander-93 | CC BY-SA 4.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Lamborghini_Hurac%C3%A1n_Sterrato_IMG_9631.jpg) |

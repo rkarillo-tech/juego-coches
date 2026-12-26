@@ -44,7 +44,7 @@
 
     // rareza y potencia
     const light = car.rarity === 'EPIC' || car.rarity === 'MYTHIC';
-    c.font = '800 22px ' + BODY; const lab = GL.RARITIES[car.rarity].label.toUpperCase(), lw = c.measureText(lab).width + 36;
+    c.font = '800 22px ' + BODY; const lab = car.edition ? '❄ ' + car.edition.toUpperCase() : GL.RARITIES[car.rarity].label.toUpperCase(), lw = c.measureText(lab).width + 36;
     rr(c, 46, 48, lw, 44, 10); c.fillStyle = RC; c.fill();
     c.fillStyle = light ? '#fff' : '#0a0d14'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText(lab, 64, 71);
     c.textAlign = 'right'; c.fillStyle = '#fff'; c.font = '900 44px Orbitron, ' + BODY; const hp = nf(car.hp); c.fillText(hp, 704, 72);

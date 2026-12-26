@@ -3,7 +3,7 @@
    son estimaciones o cifras no oficiales. Revisa y amplía aquí: cada coche = 10 cromos. */
 window.GL = window.GL || {};
 
-GL.VERSION = '2.7.0';
+GL.VERSION = '2.8.0';
 GL.REPO = 'https://github.com/rkarillo-tech/juego-coches';
 
 GL.RARITIES = {
@@ -232,6 +232,24 @@ GL.CARS = [
   { id: 'koenigsegg-jesko', brand: 'Koenigsegg', model: 'Jesko', country: 'SE', rarity: 'MYTHIC', unlock: 21, year: 2021,
     engine: '5.0 V8 biturbo', hp: 1600, accel: 2.5, top: 500, weight: 1390, drive: 'Trasera · LST 9', production: '125 unidades',
     fact: 'Su caja de cambios "Light Speed" salta de cualquier marcha a cualquier otra casi al instante. Con etanol E85 da 1.600 CV.', tags: ['v8'], approx: ['accel', 'top'] }
+];
+
+/* Coches de evento: no salen en los sobres y no aparecen en ningún sitio hasta conseguir su primer cromo */
+GL.EVENT_CARS = [
+  { id: 'lambo-sterrato', brand: 'Lamborghini', model: 'Huracán Sterrato', country: 'IT', rarity: 'LEGENDARY', event: 'navidad2026', edition: 'Edición Navidad 2026', year: 2023,
+    engine: '5.2 V10 atmosférico', hp: 610, accel: 3.4, top: 260, weight: 1470, drive: 'Total · DCT 7', production: '1.499 unidades',
+    fact: 'Es un superdeportivo preparado para tierra y nieve: va 44 mm más alto, lleva neumáticos todoterreno y tiene un modo «Rally» para derrapar.', tags: ['v10'] }
+];
+
+/* Eventos de temporada. days[i] es el regalo del día start + i */
+GL.EVENTS = [
+  { id: 'navidad2026', name: 'Calendario de Reyes', start: '2026-12-26', end: '2027-01-06', lateUntil: '2027-01-31', snowFrom: '2026-12-20', carId: 'lambo-sterrato',
+    days: [
+      { reward: { pack: 'epic', n: 1 } },
+      { reward: { credits: 200 } },
+      { piece: 3 }, { piece: 1 }, { piece: 7 }, { piece: 5 }, { piece: 2 }, { piece: 9 }, { piece: 4 }, { piece: 8 }, { piece: 6 },
+      { piece: 10, reward: { pack: 'legendary', n: 1 }, reyes: true }
+    ] }
 ];
 
 /* Pósters ilustrados (infografías creadas por la familia) disponibles para estos coches */

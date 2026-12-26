@@ -364,5 +364,11 @@ window.GL_CREDITS = {
   "url": "https://commons.wikimedia.org/wiki/File:Lamborghini_Si%C3%A1n_IAA_2019_JM_1094.jpg",
   "author": "Johannes Maximilian",
   "license": "CC BY-SA 4.0"
+ },
+ "lambo-sterrato": {
+  "file": "Lamborghini Huracán Sterrato IMG 9631.jpg",
+  "url": "https://commons.wikimedia.org/wiki/File:Lamborghini_Hurac%C3%A1n_Sterrato_IMG_9631.jpg",
+  "author": "Alexander-93",
+  "license": "CC BY-SA 4.0"
  }
 };
