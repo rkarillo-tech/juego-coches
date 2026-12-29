@@ -11,7 +11,8 @@ self.addEventListener('install', e => {
   }).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  // solo las cachés de este juego: las demás webs publicadas en la misma dirección tienen las suyas
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('gl2-') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request;

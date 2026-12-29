@@ -69,6 +69,8 @@ Cuando cambies algo, sube la cifra de `VERSION` en `sw.js` y el `?v=` de `index.
 | `sw.js`, `manifest.webmanifest`, `icons/` | App instalable y funcionamiento sin conexión |
 | `legacy/` | Versión 1 original. Si se jugaba en la misma dirección web, la 2.0 recupera la partida sola; si no, exporta la copia .json en la v1 y restáurala desde el panel de padres |
 
+**Por qué `sw.js` solo borra cachés que empiezan por `gl2-`:** todas las webs publicadas en `rkarillo-tech.github.io` comparten el almacén del navegador. Antes, cada versión nueva de esta borraba también lo que guardaban las demás para funcionar sin conexión, como la lista de la compra. Si se cambia el nombre de la caché, tiene que seguir empezando así.
+
 ## Licencia
 
 [MIT](LICENSE) © 2026 Rafael Karino Arillo ([rkarillo-tech](https://github.com/rkarillo-tech)).
